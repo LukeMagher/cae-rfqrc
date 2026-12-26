@@ -1,0 +1,34 @@
+# Smallest end-to-end configuration (tests/test_quick.py): one latent dimension, one circuit, toy lengths.
+name: tiny
+output_dir: experiments/tiny
+cache_dir: cache
+data:
+  master_seed: 7
+  transient_time: 100.0
+  washout_lt: 2
+  train: {n_traj: 2, length_lt: 10}
+  val: {n_traj: 1, windows_per_traj: 2, horizon_lt: 3, stride_lt: 5}
+  test: {n_traj: 4, windows_per_traj: 1, horizon_lt: 3, stride_lt: 6}
+cae_weights: {10: CAE/weights/autoencoder2_results_latent10_1.pth}
+references:
+  ks_les: {m: 4, tau: 50.0, T: 20.0, n_steps: 10, epsilon: 1.0e-5}
+  latent_les: {m_max: 4, tau: 50.0, T: 20.0, n_steps: 10, epsilon: 1.0e-5}
+  lt_quantiles: 100
+model:
+  device: cpu
+evaluation:
+  long_term: {n_runs: 2, length_lt: 6, discard_lt: 1}
+  les: {n_exponents: 4, n_steps: 200, burn_in_steps: 100, block_steps: 50}
+  stability_screen: {enabled: true, top_k: 2, n_runs: 1, length_lt: 4, discard_lt: 1}
+  workers: 2
+stages:
+  A:
+    latent_dims: [10]
+    circuits: [140]
+    qubits: [4]
+    leak_rates: [0.3, 1.0]
+    lambdas: [1.0e-8, 1.0e-4]
+    train_lt: [20]
+    seeds: [0]
+  B: {latent_dims: [10], top_k: 1, train_lt: [10, 20], seeds: [0]}
+  D: {reference_circuit: null, latent_dims: [10], circuits: [201], qubits: [4]}

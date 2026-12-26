@@ -1,0 +1,148 @@
+% The RF-QRC in the quantum world. (a) One time step, with the quantum encoding drawn gate by gate
+% for n = 4 qubits and N_lat = 6; (b) one layer of the fixed blocks C11, C13 and C14; (c) GHZ-prepared circuit.
+% Every gate follows QESN/QRC/unitary.py.
+% Compile: pdflatex circuits.tex (needs schematic_style.tex).
+\documentclass[tikz,border=0pt]{standalone}
+\input{schematic_style}
+\begin{document}
+\begin{tikzpicture}[schem]
+\def\ws{0.52}   % distance between two qubit wires (cm)
+\newcommand{\ubrace}[3]{\draw[decorate, decoration={brace, mirror, amplitude=3pt}, line width=0.5pt] (#1,#3) -- (#2,#3);}
+% =====================================================================================================================
+% (a) One time step
+% =====================================================================================================================
+\node[ptitle] at (0,0) {(a) One time step of the RF-QRC, drawn for $n=4$ qubits and $N_{\rm lat}=6$};
+% ---- classical input
+\node[lab, anchor=east] (inp) at (6.02,-0.62) {input: latent state $\mathbf{y}(t_i)$};
+\foreach \j in {1,...,6} \node[draw, line width=0.5pt, fill=white, minimum width=0.5cm, minimum height=0.36cm, inner sep=0pt,
+  font=\scriptsize] at ({5.85+0.5*\j},-0.62) {$y_{\j}$};
+\node[lab, anchor=west] at (9.22,-0.62) {each component, $y_j$, sets the angle, $s\,y_j$, of two rotations $R_Y$};
+% ---- quantum circuit (reservoir_circuit: circuit_hadamard, circuit_FullyEnt twice, fixed block)
+\draw[qframe] (1.55,-5.08) rectangle (15.00,-1.02);
+\node[note, anchor=west, cIn!55!black] at (1.65,-1.26) {quantum circuit with $n$ qubits};
+\begin{scope}[shift={(2.70,-1.43)}, y=-\ws cm]   % wire k at y = k, i.e. at -1.43 - 0.52 k cm
+  \foreach \k in {1,...,4} {\draw[wire] (0,\k) -- (11.93,\k); \node[lab, anchor=east] at (0.02,\k) {$|0\rangle$};
+    \node[note, anchor=east] at (-0.60,\k) {\k};}
+  \foreach \k in {1,...,4} \node[gate] at (0.32,\k) {$H$};
+  % one layer of the encoding (circuit_FullyEnt): #1 = x offset
+  \newcommand{\enclayer}[1]{%
+    \foreach \k in {1,...,4} \node[gin] at (#1+0.82,\k) {$R_Y(s\,y_{\k})$};
+    \qcnot{(#1+1.60,1)}{(#1+1.60,2)} \qcnot{(#1+1.94,1)}{(#1+1.94,3)} \qcnot{(#1+2.28,1)}{(#1+2.28,4)}
+    \qcnot{(#1+2.62,2)}{(#1+2.62,3)} \qcnot{(#1+2.96,2)}{(#1+2.96,4)} \qcnot{(#1+3.30,3)}{(#1+3.30,4)}
+    \node[gin] at (#1+4.08,1) {$R_Y(s\,y_5)$}; \node[gin] at (#1+4.08,2) {$R_Y(s\,y_6)$};}
+  \enclayer{0.40} \enclayer{5.06}
+  \draw[line width=0.4pt, dash pattern=on 2.2pt off 1.6pt, black!55] (5.18,0.55) -- (5.18,4.45);
+  \node[bigV, minimum width=1.10cm, minimum height={3*\ws cm+0.42cm}] (V) at (10.53,2.5) {$V(\boldsymbol{\alpha})$};
+  \foreach \k in {1,...,4} {\qmeter{(11.53,\k)}}
+\end{scope}
+\node[note, anchor=east] at (1.94,-1.62) {qubit};
+% braces and notes
+\draw[decorate, decoration={brace, amplitude=3pt}, line width=0.5pt] (2.84,-1.70) -- (12.38,-1.70);
+\draw[arr] (7.60,-0.82) -- (7.60,-1.56);
+\node[note, anchor=west] at (7.72,-1.36) {quantum encoding $U(\mathbf{y}(t_i))$};
+\node[note] at (13.23,-1.36) {fixed block:\\[-1pt] random angles $\boldsymbol{\alpha}$};
+\ubrace{3.43}{4.41}{-3.82} \ubrace{4.58}{6.52}{-3.82} \ubrace{6.69}{7.67}{-3.82} \ubrace{8.09}{12.33}{-3.82}
+\node[note] at (2.30,-4.47) {all qubits\\[-1pt] start in $|0\rangle$ at\\[-1pt] every step};
+\node[note] at (3.92,-4.47) {$y_j$ rotates\\[-1pt] qubit $j$\\[-1pt] for $j\le n$};
+\node[note] at (5.53,-4.47) {CNOT gate\\[-1pt] on every pair\\[-1pt] of qubits};
+\node[note] at (7.22,-4.47) {$y_5$, $y_6$ rotate\\[-1pt] qubits 1, 2\\[-1pt] (wrap-around)};
+\node[note] at (10.21,-4.47) {second layer: the same gates;\\[-1pt] each component enters\\[-1pt] the circuit twice};
+\node[note] at (14.05,-4.19) {measurement};
+% ---- activations
+\draw[arr] (14.65,-2.73) -- (15.55,-2.73);
+\begin{scope}[shift={(15.65,-3.18)}]
+  \draw[line width=0.4pt] (0,0) -- (1.66,0);
+  \foreach \k/\h in {0/0.30,1/0.62,2/0.18,3/0.45,4/0.80,5/0.24,6/0.52,7/0.12,8/0.36,9/0.70,10/0.22,11/0.58,12/0.15,13/0.42,14/0.28,15/0.66}
+    \draw[fill=black!35, line width=0.3pt] ({0.03+0.10*\k},0) rectangle ({0.11+0.10*\k},\h);
+\end{scope}
+\node[lab, above] at (16.48,-2.30) {$\hat{\mathbf{r}}(t_{i+1})$};
+\node[note] at (16.48,-3.62) {probabilities of the\\[-1pt] $2^n=16$ outcomes};
+% ---- classical part
+\draw[cframe] (9.40,-7.42) rectangle (17.35,-5.32);
+\node[note, anchor=west, cCl!60!black] at (9.50,-5.54) {classical computer};
+\node[clblk] (L) at (15.45,-6.22) {$\mathbf{r}(t_{i+1})=(1-\varepsilon)\,\mathbf{r}(t_i)$\\$+\,\varepsilon\,\hat{\mathbf{r}}(t_{i+1})$};
+\node[clblk] (W) at (11.00,-6.22) {$\hat{\mathbf{y}}(t_{i+1})$\\$=\mathbf{W}_{\rm out}^{T}\,\mathbf{r}(t_{i+1})$};
+\draw[arr] (16.48,-3.98) -- (16.48,-5.79);
+\draw[arr] (L.west) -- (W.east);
+\node[lab, above] at (13.05,-6.19) {$\mathbf{r}(t_{i+1})$};
+\node[note] at (15.45,-7.03) {leaky average with the\\[-1pt] stored previous state, $\mathbf{r}(t_i)$};
+\node[note] at (11.00,-7.03) {linear readout;\\[-1pt] \textcolor{cTr}{$\mathbf{W}_{\rm out}$ is trained}};
+% ---- output and closed loop
+\draw[arr] (W.west) -- (8.62,-6.22);
+\node[lab, anchor=east] at (8.60,-6.22) {output: $\hat{\mathbf{y}}(t_{i+1})$};
+% the feedback arrow ends on the west edge of the input label
+\draw[arr, dashed] (6.15,-6.22) -- (0.15,-6.22) -- (0.15,-0.62) -- (inp.west);
+\node[note, above] at (3.15,-6.22) {closed loop: the forecast is the next input};
+
+% =====================================================================================================================
+% (b) Fixed blocks
+% =====================================================================================================================
+\node[ptitle] at (0,-8.00) {(b) Fixed block $\boldsymbol{V}(\boldsymbol{\alpha})$: one layer of each circuit};
+% ---- C11 (circuit_11_unit)
+\node[lab, anchor=west] at (0.55,-8.52) {C11 (5 layers)};
+\begin{scope}[shift={(0.95,-8.57)}, y=-\ws cm]
+  \foreach \k in {1,...,4} {\draw[wire] (0,\k) -- (3.80,\k); \node[note, anchor=east] at (-0.02,\k) {\k};}
+  \foreach \k in {1,...,4} {\node[gfix] at (0.45,\k) {$R_Y$}; \node[gfix] at (1.07,\k) {$R_Z$};}
+  \qcnot{(1.62,1)}{(1.62,2)} \qcnot{(1.62,3)}{(1.62,4)}
+  \foreach \k in {2,3} {\node[gfix] at (2.17,\k) {$R_Y$}; \node[gfix] at (2.79,\k) {$R_Z$};}
+  \qcnot{(3.34,2)}{(3.34,3)}
+\end{scope}
+\node[note] at (2.85,-11.24) {rotations and CNOT gates\\[-1pt] between neighbouring qubits};
+% ---- C13 / C14 (circuit_block_1314)
+\node[lab, anchor=west] at (5.50,-8.52) {C13 and C14 (4 layers)};
+\begin{scope}[shift={(5.90,-8.57)}, y=-\ws cm]
+  \foreach \k in {1,...,4} {\draw[wire] (0,\k) -- (6.68,\k); \node[note, anchor=east] at (-0.02,\k) {\k};}
+  \foreach \k in {1,...,4} {\node[gfix] at (0.45,\k) {$R_Y$}; \node[gfix] at (3.75,\k) {$R_Y$};}
+  \qcrot{(1.07,1)}{(1.07,4)}{gfix}{$R_Z$} \qcrot{(1.69,4)}{(1.69,3)}{gfix}{$R_Z$}
+  \qcrot{(2.31,3)}{(2.31,2)}{gfix}{$R_Z$} \qcrot{(2.93,2)}{(2.93,1)}{gfix}{$R_Z$}
+  \qcrot{(4.37,1)}{(4.37,2)}{gfix}{$R_Z$} \qcrot{(4.99,2)}{(4.99,3)}{gfix}{$R_Z$}
+  \qcrot{(5.61,3)}{(5.61,4)}{gfix}{$R_Z$} \qcrot{(6.23,4)}{(6.23,1)}{gfix}{$R_Z$}
+\end{scope}
+\ubrace{6.70}{9.10}{-10.94} \ubrace{10.00}{12.40}{-10.94}
+\node[note] at (7.90,-11.24) {first ring};
+\node[note] at (11.20,-11.24) {second ring};
+\node[note] at (9.55,-11.56) {controlled rotations: $R_Z$ in C13 (drawn), $R_X$ in C14};
+% ---- key
+\begin{scope}[shift={(13.50,-8.42)}]
+  \node[lab, anchor=west] at (-0.26,0.10) {Key};
+  \node[gin] at (0,-0.36) {\phantom{$R_Y$}};   \node[note, anchor=west] at (0.36,-0.36) {angle set by the input};
+  \node[gfix] at (0,-0.80) {\phantom{$R_Y$}};  \node[note, anchor=west] at (0.36,-0.80) {fixed random angle, not trained};
+  \node[gmix] at (0,-1.24) {\phantom{$R_Y$}};  \node[note, anchor=west] at (0.36,-1.24) {both, as in (c)};
+  \node[gate] at (0,-1.68) {$H$};               \node[note, anchor=west] at (0.36,-1.68) {Hadamard gate};
+  \draw[wire] (-0.24,-2.06) -- (0.24,-2.06); \draw[wire] (-0.24,-2.36) -- (0.24,-2.36);
+  \qcnot{(0,-2.06)}{(0,-2.36)}                  \node[note, anchor=west] at (0.36,-2.21) {CNOT gate};
+  \draw[wire] (-0.24,-2.72) -- (0.24,-2.72); \draw[wire] (-0.24,-3.12) -- (0.24,-3.12);
+  \qcrot{(0,-2.72)}{(0,-3.12)}{gate}{$R$}       \node[note, anchor=west] at (0.36,-2.92) {controlled rotation};
+  \qmeter{(0,-3.58)}                            \node[note, anchor=west] at (0.36,-3.58) {measurement of a qubit};
+\end{scope}
+
+% =====================================================================================================================
+% (c) GHZ-prepared circuit (metrology_circuit, config 200)
+% =====================================================================================================================
+\node[ptitle] at (0,-12.25) {(c) GHZ-prepared circuit};
+\begin{scope}[shift={(0.95,-12.42)}, y=-\ws cm]
+  \foreach \k in {1,...,4} {\draw[wire] (0,\k) -- (7.90,\k); \node[lab, anchor=east] at (0.02,\k) {$|0\rangle$};}
+  % preparation of the GHZ state (ghz_preparation)
+  \node[gate] at (0.42,1) {$H$};
+  \qcnot{(0.90,1)}{(0.90,2)} \qcnot{(1.22,2)}{(1.22,3)} \qcnot{(1.54,3)}{(1.54,4)}
+  % one block (metrology_block)
+  \foreach \x in {2.35,3.59,4.83} \foreach \k in {1,...,4} \node[gmix] at (\x,\k) {$R$};
+  \qcrot{(2.97,1)}{(2.97,2)}{gmix}{$R_Y$} \qcrot{(2.97,3)}{(2.97,4)}{gmix}{$R_Y$}
+  \qcrot{(4.21,1)}{(4.21,2)}{gmix}{$R_X$} \qcrot{(4.21,3)}{(4.21,4)}{gmix}{$R_X$}
+  \qcrot{(5.45,1)}{(5.45,2)}{gmix}{$R_Z$} \qcrot{(6.07,2)}{(6.07,3)}{gmix}{$R_Z$} \qcrot{(6.69,3)}{(6.69,4)}{gmix}{$R_Z$}
+  \foreach \k in {1,...,4} {\qmeter{(7.50,\k)}}
+\end{scope}
+\ubrace{1.15}{2.70}{-14.81} \ubrace{3.00}{7.95}{-14.81}
+\node[note] at (1.93,-15.24) {preparation of\\[-1pt] the GHZ state};
+\node[note] at (5.48,-15.24) {one block; the circuit has three blocks\\[-1pt] with different weights};
+\node[note, anchor=north west, align=left, text width=8.2cm] at (9.45,-12.72) {\hyphenpenalty=10000\exhyphenpenalty=10000 %
+  \textbf{Preparation:} a Hadamard gate and a cascade of CNOT gates prepare the GHZ state,
+  $(|0000\rangle+|1111\rangle)/\sqrt{2}$.\\[3pt]
+  \textbf{Input:} in the blocks, each rotation angle is a weighted sum of the components of $\mathbf{y}(t_i)$
+  plus an offset. The weights and offsets are drawn once and kept fixed, so the input and the fixed weights enter
+  the same gates. $R$ denotes three rotations, $R_Z R_X R_Z$.\\[3pt]
+  \textbf{Variants:} the same blocks without the preparation, and with a random preparation in
+  place of the GHZ preparation.};
+\padtowidth
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,74 @@
+# Paper experiment (experiment A = factorial grid, B = training length). Unlisted options take the defaults of
+# pipeline/config.py (DEFAULTS); output_dir and cache_dir are relative to the data root (data/ by default).
+#
+#   python -m pipeline prepare  --config pipeline/configs/paper.yaml
+#   pipeline/run_local.sh pipeline/configs/paper.yaml A
+#   python -m pipeline run --config pipeline/configs/paper.yaml --stage B
+#   python -m pipeline run --config pipeline/configs/paper.yaml --stage D      (GHZ ablation)
+#   python -m pipeline longterm --config pipeline/configs/paper.yaml --stage all
+#   python -m pipeline gated --config pipeline/configs/paper.yaml
+name: paper_v2
+output_dir: experiments/paper_v2
+cache_dir: cache
+
+ks: {L: 22.0, N: 512, dt: 0.25, lyapunov_exponent: 0.04833}   # 1 LT = 82 steps
+
+data:
+  master_seed: 20261009
+  transient_time: 1000.0          # ~48 LT discarded after every random initial condition
+  ic_mean: null                   # natural random ICs: every trajectory has its own conserved mean
+  frame: cae                      # ... mapped exactly to the frame of the reference mean (pipeline/galilean.py)
+  washout_lt: 10
+  # 16 independent trajectories x 250 LT = 4000 LT of training data (stage A uses the first 8,
+  # i.e. 2000 LT; stage B nests 250 ... 4000 LT in one pass)
+  train: {n_traj: 16, length_lt: 250}
+  # 12 trajectories x 2 windows = 24 validation forecasts (10 LT washout + up to 10 LT)
+  val: {n_traj: 12, windows_per_traj: 2, horizon_lt: 10, stride_lt: 25}
+  # 24 trajectories x 3 windows = 72 test forecasts (10 LT washout + up to 20 LT); the same
+  # trajectories provide the long-term reference statistics (24 x 120 LT)
+  test: {n_traj: 24, windows_per_traj: 3, horizon_lt: 20, stride_lt: 40}
+
+references:
+  ks_les: {m: 12, tau: 2000.0, T: 20.0, n_steps: 2000, epsilon: 1.0e-5}
+  latent_les: {m_max: 12, tau: 2000.0, T: 20.0, n_steps: 8000, epsilon: 1.0e-5}   # 160k time units
+
+model:
+  alpha_range: 12.566370614359172   # 4 pi
+  beta_mode: trace                  # ridge = lambda * tr(G) / 2^q
+
+evaluation:
+  vpt_threshold: 0.5
+  test_stop_margin_lt: 3
+  long_term: {n_runs: 4, length_lt: 120, discard_lt: 10}      # 4 x 110 LT ~ the former 450 LT run
+  les: {n_exponents: 8, n_steps: 6000, burn_in_steps: 400, block_steps: 200}   # 1500 time units
+  # the stored paper_v2 results were produced without the validation stability screen; keep it off so the
+  # experiment hash matches them
+  stability_screen: {enabled: false}
+
+stages:
+  A:
+    latent_dims: [6, 8, 10, 12, 20]
+    # Sim et al. C11/C13/C14 and the metrology reservoir with GHZ preparation (arXiv:2607.06500)
+    circuits: [110, 130, 140, 200]
+    qubits: [6, 8, 10, 11, 12, 13]
+    leak_rates: [0.1, 0.2, 0.3, 0.5, 0.7, 1.0]
+    # ridge = lambda * tr(G)/2^q
+    lambdas: [1.0e-13, 1.0e-12, 1.0e-11, 1.0e-10, 1.0e-9, 1.0e-8, 1.0e-7, 1.0e-6, 1.0e-5, 1.0e-4, 1.0e-3, 1.0e-2, 1.0e-1]
+    train_lt: [2000]
+    seeds: [0, 1, 2]
+  B:
+    select_from: A
+    latent_dims: [8, 10]
+    top_k: 2
+    train_lt: [250, 500, 1000, 2000, 3000, 4000]
+    seeds: [0, 1, 2, 3, 4]
+  D:
+    # GHZ ablation, paired one-to-one with the stage-A circuit-200 tasks (same seeds and weights):
+    # 201 = no state preparation, 202 = random low-depth preparation
+    paired_with: A
+    reference_circuit: 200
+    latent_dims: [8, 10]
+    circuits: [201, 202]
+    qubits: [8, 10, 12]
+  C:
+    n_inputs: 400

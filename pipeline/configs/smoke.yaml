@@ -1,0 +1,45 @@
+# Tiny end-to-end configuration (a few minutes): every stage and code path, toy sizes.
+# python -m pipeline prepare --config pipeline/configs/smoke.yaml
+# python -m pipeline run --config pipeline/configs/smoke.yaml --stage A   (then B, circuits, analyze)
+name: smoke
+output_dir: experiments/smoke
+cache_dir: cache
+data:
+  master_seed: 7
+  transient_time: 200.0
+  washout_lt: 3
+  train: {n_traj: 3, length_lt: 20}
+  val: {n_traj: 2, windows_per_traj: 2, horizon_lt: 4, stride_lt: 8}
+  test: {n_traj: 4, windows_per_traj: 2, horizon_lt: 6, stride_lt: 10}
+references:
+  ks_les: {m: 6, tau: 100.0, T: 20.0, n_steps: 20, epsilon: 1.0e-5}
+  latent_les: {m_max: 6, tau: 100.0, T: 20.0, n_steps: 40, epsilon: 1.0e-5}
+  lt_quantiles: 200
+model:
+  device: cpu
+evaluation:
+  long_term: {n_runs: 2, length_lt: 12, discard_lt: 2}
+  les: {n_exponents: 4, n_steps: 400, burn_in_steps: 100, block_steps: 50}
+  workers: 4
+stages:
+  A:
+    latent_dims: [8, 10]
+    circuits: [110, 200]
+    qubits: [4, 5]
+    leak_rates: [0.3, 1.0]
+    lambdas: [1.0e-8, 1.0e-5, 1.0e-2]
+    train_lt: [40]
+    seeds: [0, 1]
+  B:
+    latent_dims: [8]
+    top_k: 1
+    train_lt: [20, 60]
+    seeds: [0, 1]
+  D:
+    latent_dims: [8]
+    circuits: [201, 202]
+    qubits: [4, 5]
+  C:
+    n_inputs: 60
+    fisher_inputs: 8
+    gen_samples: 200

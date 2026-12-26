@@ -1,0 +1,150 @@
+% Pipeline: (a) strategy, (b) inside the autoencoder, (c) inside the RF-QRC.
+% Compile: pdflatex pipeline.tex (needs schematic_style.tex).
+\documentclass[tikz,border=0pt]{standalone}
+\input{schematic_style}
+\begin{document}
+\begin{tikzpicture}[schem]
+% =====================================================================================================================
+% (a) Strategy
+% =====================================================================================================================
+\node[ptitle] at (0,1.95) {(a) Strategy};
+% physical state (sketch of a field, not data)
+\draw[fill=white] (1.3,-0.7) rectangle (3.0,0.7);
+\draw[line width=0.7pt, black!75] plot[smooth, domain=0:1.7, samples=50] ({1.3+\x},{0.42*sin(deg(7.4*\x))*cos(deg(1.9*\x))});
+\node[lab, above] at (2.15,0.72) {$\mathbf{u}(t_i)\in\mathbb{R}^{N}$};
+% encoder
+\draw[draw=cAE, fill=cAE!14] (3.75,0.8) -- (5.0,0.42) -- (5.0,-0.42) -- (3.75,-0.8) -- cycle;
+\node at (4.375,0) {$\mathcal{E}$};
+\node[note, above, cAE] at (4.375,0.72) {encoder};
+% latent state
+\foreach \k in {0,...,4} \draw[fill=white] (5.7,{-0.55+0.22*\k}) rectangle (6.0,{-0.33+0.22*\k});
+\node[lab, above] at (5.85,0.57) {$\mathbf{y}(t_i)$};
+% RF-QRC
+\draw[fill=black!4, rounded corners=2pt] (7.45,-0.75) rectangle (10.45,0.75);
+\node[font=\small\bfseries] at (8.95,0.36) {RF-QRC};
+\node[draw, line width=0.5pt, fill=cIn!50, font=\scriptsize, inner sep=2.2pt, minimum height=0.42cm] (chq) at (8.20,-0.28) {quantum};
+\node[draw, line width=0.5pt, fill=cCl!30, font=\scriptsize, inner sep=2.2pt, minimum height=0.42cm] (chc) at (9.72,-0.28) {classical};
+\draw[arr] (chq) -- (chc);
+% forecast of the latent state
+\foreach \k in {0,...,4} \draw[fill=white] (11.35,{-0.55+0.22*\k}) rectangle (11.65,{-0.33+0.22*\k});
+\node[lab, above] at (11.45,0.57) {$\hat{\mathbf{y}}(t_{i+1})$};
+% decoder
+\draw[draw=cAE, fill=cAE!14] (12.9,0.42) -- (14.15,0.8) -- (14.15,-0.8) -- (12.9,-0.42) -- cycle;
+\node at (13.525,0) {$\mathcal{D}$};
+\node[note, above, cAE] at (13.525,0.72) {decoder};
+% forecast of the physical state (sketch)
+\draw[fill=white] (14.9,-0.7) rectangle (16.6,0.7);
+\draw[line width=0.7pt, black!75] plot[smooth, domain=0:1.7, samples=50] ({14.9+\x},{0.42*sin(deg(7.4*\x+40))*cos(deg(1.9*\x))});
+\node[lab, above] at (15.75,0.72) {$\hat{\mathbf{u}}(t_{i+1})\in\mathbb{R}^{N}$};
+% arrows
+\draw[arr] (3.0,0) -- (3.75,0); \draw[arr] (5.0,0) -- (5.7,0); \draw[arr] (6.0,0) -- (7.45,0);
+\draw[arr] (10.45,0) -- (11.35,0); \draw[arr] (11.65,0) -- (12.9,0); \draw[arr] (14.15,0) -- (14.9,0);
+% closed loop
+\fill (12.25,0) circle[radius=1.4pt];
+\draw[arr, dashed] (12.25,0) -- (12.25,1.3) -- node[above, lab]{closed loop: the forecast is the next input} (6.75,1.3) -- (6.75,0.03);
+% the three steps
+\node[font=\small, cAE] at (4.375,-1.12) {Compress};
+\node[font=\small] at (8.95,-1.12) {Propagate};
+\node[font=\small, cAE] at (13.525,-1.12) {Decode};
+
+% =====================================================================================================================
+% (b) Inside the autoencoder (Table I of the paper; CAE/neuralnetwork/autoencoder2.py; pipeline/data.py)
+% =====================================================================================================================
+\def\yc{-3.62}                       % centre line of the blocks
+\def\ytop{-2.05}\def\ybot{-5.80}     % frames
+\draw[aeframe] (0,\ybot) rectangle (7.0,\ytop);
+\draw[aeframe] (10.9,\ybot) rectangle (17.9,\ytop);
+\node[ptitle] at (0.15,-2.34) {(b) Inside the autoencoder: encoder $\boldsymbol{\mathcal{E}}$};
+\node[ptitle] at (11.05,-2.34) {(b) Inside the autoencoder: decoder $\boldsymbol{\mathcal{D}}$};
+% close-up lines
+\draw[zoom] (3.75,-0.8) -- (0.05,\ytop); \draw[zoom] (5.0,-0.42) -- (6.95,\ytop);
+\draw[zoom] (14.15,-0.8) -- (17.85,\ytop); \draw[zoom] (12.9,-0.42) -- (10.95,\ytop);
+% feature maps: height = 0.17 log2(number of grid points) + 0.10 cm, width = 0.14 + 0.055 log2(number of channels) cm
+\newcommand{\fmap}[4]{% x, points, channels, name
+  \pgfmathsetmacro{\hh}{0.5*(0.17*log2(#2)+0.10)}\pgfmathsetmacro{\ww}{0.5*(0.14+0.055*log2(#3))}
+  \draw[draw=cAE, fill=cAE!30] (#1-\ww,\yc-\hh) rectangle (#1+\ww,\yc+\hh);
+  \coordinate (#4W) at (#1-\ww,\yc); \coordinate (#4E) at (#1+\ww,\yc);
+  \node[note] at (#1,-4.72) {#2}; \node[note] at (#1,-5.02) {#3};}
+% ---- encoder
+\draw[arr] (0.15,\yc) -- (1.46,\yc);
+\node[lab, above] at (0.76,\yc+0.02) {$\mathbf{u}(t_i)$}; \node[note, below] at (0.76,\yc-0.03) {$\div\,u_{\max}$};
+\fmap{1.55}{512}{1}{ea} \fmap{2.11}{253}{2}{eb} \fmap{2.67}{123}{4}{ec} \fmap{3.23}{60}{8}{ed}
+\fmap{3.79}{19}{16}{ee} \fmap{4.35}{6}{32}{ef} \fmap{4.91}{2}{64}{eg}
+\foreach \a/\b in {ea/eb,eb/ec,ec/ed,ed/ee,ee/ef,ef/eg} \draw[arr] (\a E) -- (\b W);
+\node[note, anchor=east] at (1.24,-4.72) {length}; \node[note, anchor=east] at (1.24,-5.02) {channels};
+\draw[decorate, decoration={brace, mirror, amplitude=3pt}, line width=0.5pt] (1.90,-5.22) -- (5.15,-5.22);
+\node[note] at (3.525,-5.53) {6 $\times$ (convolution $+$ $\tanh$)};
+% latent vector
+\foreach \k in {0,...,4} \draw[draw=cAE, fill=white] (5.52,{\yc-0.45+0.18*\k}) rectangle (5.74,{\yc-0.27+0.18*\k});
+\node[note] at (5.63,\yc-0.64) {$N_{\rm lat}$};
+\draw[arr] (egE) -- (5.52,\yc);
+\draw[arr] (5.74,\yc) -- (6.98,\yc);
+\node[note] at (5.33,-2.90) {linear $+$ sigmoid};
+\draw[line width=0.4pt] (5.33,-3.05) -- (5.33,\yc+0.05);
+\node[lab, above] at (6.38,\yc+0.02) {$\mathbf{y}(t_i)$};
+\node[note, below] at (6.44,\yc-0.03) {scaling\\[-1pt] to $[0,1]$};
+% ---- decoder
+\draw[arr] (10.92,\yc) -- (12.24,\yc);
+\node[lab, above] at (11.56,\yc+0.02) {$\hat{\mathbf{y}}(t_{i+1})$};
+\node[note, below] at (11.50,\yc-0.03) {inverse\\[-1pt] scaling};
+\foreach \k in {0,...,4} \draw[draw=cAE, fill=white] (12.24,{\yc-0.45+0.18*\k}) rectangle (12.46,{\yc-0.27+0.18*\k});
+\node[note] at (12.35,\yc-0.64) {$N_{\rm lat}$};
+\fmap{13.10}{2}{64}{da} \fmap{13.66}{8}{32}{db} \fmap{14.22}{26}{16}{dc} \fmap{14.78}{82}{8}{dd}
+\fmap{15.34}{253}{4}{de} \fmap{15.90}{512}{1}{df}
+\draw[arr] (12.46,\yc) -- (daW);
+\node[note] at (12.66,-2.90) {linear $+$ $\tanh$};
+\draw[line width=0.4pt] (12.66,-3.05) -- (12.66,\yc+0.05);
+\foreach \a/\b in {da/db,db/dc,dc/dd,dd/de,de/df} \draw[arr] (\a E) -- (\b W);
+\node[note, anchor=west] at (16.20,-4.72) {length}; \node[note, anchor=west] at (16.20,-5.02) {channels};
+\draw[decorate, decoration={brace, mirror, amplitude=3pt}, line width=0.5pt] (13.42,-5.22) -- (16.00,-5.22);
+\node[note] at (14.71,-5.53) {5 $\times$ (two transposed convolutions $+$ $\tanh$)};
+\draw[arr] (dfE) -- (17.75,\yc);
+\node[lab, above] at (16.90,\yc+0.02) {$\hat{\mathbf{u}}(t_{i+1})$}; \node[note, below] at (16.90,\yc-0.03) {$\times\,u_{\max}$};
+
+% =====================================================================================================================
+% (c) Inside the RF-QRC (Eqs. circuit, activation, leaky, readout; QESN/QRC/qrc_SGD_new.py, fast_sim.py)
+% =====================================================================================================================
+\def\yq{-8.34}                       % centre line
+\def\yct{-6.35}\def\ycb{-9.98}       % frame
+\draw[draw=black!60, rounded corners=3pt, fill=black!2] (0,\ycb) rectangle (17.9,\yct);
+\node[ptitle] at (0.15,-6.64) {(c) Inside the RF-QRC};
+\draw[zoom] (7.45,-0.75) -- (7.45,\yct); \draw[zoom] (10.45,-0.75) -- (10.45,\yct);
+% quantum part
+\draw[qframe] (1.25,-9.78) rectangle (7.85,-6.92);
+\node[note, anchor=west, cIn!55!black] at (1.35,-7.13) {quantum circuit with $n$ qubits};
+\foreach \w in {0.54,0.18,-0.18,-0.54} \draw[wire] (2.25,\yq+\w) -- (7.50,\yq+\w);
+\node[lab, anchor=east] at (2.25,\yq) {$|0\rangle^{\otimes n}$};
+\node[bigU, minimum width=1.30cm, minimum height=1.46cm] (U) at (3.15,\yq) {$U(\mathbf{y})$};
+\node[bigV, minimum width=1.30cm, minimum height=1.46cm] (V) at (5.50,\yq) {$V(\boldsymbol{\alpha})$};
+\foreach \w in {0.54,0.18,-0.18,-0.54} {\qmeter{(7.05,\yq+\w)}}
+\node[note] at (3.15,-9.38) {quantum encoding:\\[-1pt] angles set by $\mathbf{y}(t_i)$};
+\node[note] at (5.50,-9.38) {fixed block:\\[-1pt] random angles $\boldsymbol{\alpha}$};
+\node[note] at (6.98,-7.45) {measurement};
+% input
+\node[lab, anchor=west] at (0.12,-7.36) {$\mathbf{y}(t_i)$};
+\draw[arr] (0.95,-7.36) -- (3.15,-7.36) -- (U.north);
+% activations
+\draw[arr] (7.50,\yq) -- (8.22,\yq);
+\begin{scope}[shift={(8.32,\yq-0.42)}]
+  % 16 bars = 2^4 outcomes of the four qubits drawn (same heights as in circuits.tex, panel a)
+  \draw[line width=0.4pt] (0,0) -- (1.02,0);
+  \foreach \k/\h in {0/0.30,1/0.62,2/0.18,3/0.45,4/0.80,5/0.24,6/0.52,7/0.12,8/0.36,9/0.70,10/0.22,11/0.58,12/0.15,13/0.42,14/0.28,15/0.66}
+    \draw[fill=black!35, line width=0.3pt] ({0.02+0.0625*\k},0) rectangle ({0.0675+0.0625*\k},\h);
+\end{scope}
+\node[lab, above] at (8.83,\yq+0.42) {$\hat{\mathbf{r}}(t_{i+1})$};
+\node[note] at (8.86,-9.38) {probabilities of\\[-1pt] the $2^n$ outcomes};
+% classical part
+\draw[cframe] (9.95,-9.78) rectangle (16.70,-6.92);
+\node[note, anchor=west, cCl!60!black] at (10.05,-7.13) {classical computer};
+\node[clblk] (L) at (11.75,\yq) {$\mathbf{r}(t_{i+1})=(1-\varepsilon)\,\mathbf{r}(t_i)$\\$+\,\varepsilon\,\hat{\mathbf{r}}(t_{i+1})$};
+\node[clblk] (W) at (15.15,\yq) {$\hat{\mathbf{y}}(t_{i+1})$\\$=\mathbf{W}_{\rm out}^{T}\,\mathbf{r}(t_{i+1})$};
+\draw[arr] (9.44,\yq) -- (L.west);
+\draw[arr] (L.east) -- (W.west);
+\node[note] at (11.75,-9.38) {leaky average with the\\[-1pt] stored previous state, $\mathbf{r}(t_i)$};
+\node[note] at (15.15,-9.38) {linear readout;\\[-1pt] \textcolor{cTr}{$\mathbf{W}_{\rm out}$ is trained}};
+% output
+\draw[arr] (W.east) -- (17.20,\yq);
+\node[lab, above] at (17.26,\yq+0.05) {$\hat{\mathbf{y}}(t_{i+1})$};
+\padtowidth
+\end{tikzpicture}
+\end{document}

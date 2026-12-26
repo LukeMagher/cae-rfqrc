@@ -1,0 +1,6 @@
+# Tested versions (Python 3.12) for postprocessing/draw_figures.py.
+numpy==2.5.1
+scipy==1.18.0
+pandas==3.0.5
+matplotlib==3.11.1
+PyYAML==6.0.3

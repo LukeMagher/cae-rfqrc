@@ -1,0 +1,66 @@
+% schematic_style.tex -- shared preamble of the schematics pipeline.tex, qrc_loop.tex, circuits.tex and protocol.tex.
+% Each figure is drawn at its printed size: 510 pt wide = \textwidth of revtex4-2 (reprint),
+% so that the font sizes below are the printed ones. Fonts: Computer Modern (LaTeX default), 8 pt for labels,
+% 7 pt for the smallest text, 9 pt bold for the panel titles. Lines: 0.6 pt (blocks, arrows), 0.5 pt (qubit wires),
+% 0.4 pt (dashed close-up lines).
+\usepackage{amsmath,amssymb}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds,decorations.pathreplacing}
+% ---- Okabe--Ito palette (colour-blind safe)
+\definecolor{oiorange}{RGB}{230,159,0}
+\definecolor{oisky}{RGB}{86,180,233}
+\definecolor{oigreen}{RGB}{0,158,115}
+\definecolor{oiyellow}{RGB}{240,228,66}
+\definecolor{oiblue}{RGB}{0,114,178}
+\definecolor{oiverm}{RGB}{213,94,0}
+\definecolor{oipurple}{RGB}{204,121,167}
+% ---- one meaning per colour, in every schematic
+\colorlet{cAE}{oiblue}      % classical autoencoder: encoder, decoder (compress, decode)
+\colorlet{cIn}{oiorange}    % quantum circuit, gates whose angle is set by the input y: encoding block U(y)
+\colorlet{cFix}{oipurple}   % quantum circuit, gates with fixed random angles: fixed block V(alpha)
+\colorlet{cCl}{oigreen}     % classical part of the RF-QRC: reservoir state r (leaky average) and linear readout
+\colorlet{cTr}{oiverm}      % training of the readout: W_out, target, training data
+\colorlet{cFc}{oisky}       % closed-loop forecast windows (protocol)
+\colorlet{cLt}{oiyellow}    % long closed-loop runs (protocol)
+% grey / black: data, states and gates without an angle (Hadamard, CNOT), washout
+\newlength{\figwidth}\setlength{\figwidth}{510pt}
+\tikzset{
+  schem/.style={>={Stealth[length=4.2pt,width=3.4pt]}, font=\footnotesize, line width=0.6pt, line cap=round,
+                line join=round},
+  ptitle/.style={anchor=west, font=\small\bfseries, inner sep=0pt},
+  lab/.style={font=\footnotesize, inner sep=1.5pt},
+  note/.style={font=\scriptsize, inner sep=1.5pt, align=center},
+  arr/.style={->, line width=0.6pt},
+  wire/.style={line width=0.5pt},
+  zoom/.style={line width=0.4pt, dash pattern=on 2.2pt off 1.6pt, black!55},
+  blk/.style={draw, line width=0.6pt, rounded corners=2pt, align=center, inner sep=3.5pt},
+  aeblk/.style={blk, draw=cAE, fill=cAE!14},
+  clblk/.style={blk, draw=cCl, fill=cCl!14},
+  qframe/.style={draw=cIn!85!black, line width=0.6pt, rounded corners=3pt, fill=cIn!7},
+  cframe/.style={draw=cCl, line width=0.6pt, rounded corners=3pt, fill=cCl!7},
+  aeframe/.style={draw=cAE, line width=0.6pt, rounded corners=3pt, fill=cAE!5},
+  % quantum gates: black outline, fill = role of the angle
+  gate/.style={draw, line width=0.5pt, fill=white, font=\scriptsize, inner sep=1.6pt, minimum height=0.40cm,
+               minimum width=0.40cm, align=center},
+  gin/.style={gate, fill=cIn!50},
+  gfix/.style={gate, fill=cFix!50},
+  gmix/.style={gate, fill=cFix!50, path picture={\fill[cIn!50] (path picture bounding box.south west) --
+               (path picture bounding box.north west) -- (path picture bounding box.north east) -- cycle;}},
+  bigU/.style={draw, line width=0.6pt, fill=cIn!50, align=center, inner sep=2pt},
+  bigV/.style={draw, line width=0.6pt, fill=cFix!50, align=center, inner sep=2pt},
+}
+% ---- quantum-circuit elements (plain TikZ). Wires are horizontal; a gate sits at (x, y of the wire).
+\newcommand{\qctrl}[1]{\fill #1 circle[radius=1.7pt];}
+\newcommand{\qtarg}[1]{\draw[wire,fill=white] #1 circle[radius=3.1pt];
+  \draw[wire] ($#1+(0,3.1pt)$) -- ($#1-(0,3.1pt)$); \draw[wire] ($#1+(-3.1pt,0)$) -- ($#1+(3.1pt,0)$);}
+% \qcnot{(control)}{(target)}
+\newcommand{\qcnot}[2]{\draw[wire] #1 -- #2; \qctrl{#1} \qtarg{#2}}
+% \qcrot{(control)}{(target)}{style}{label}: controlled rotation
+\newcommand{\qcrot}[4]{\draw[wire] #1 -- #2; \qctrl{#1} \node[#3] at #2 {#4};}
+% \qmeter{(position)}: measurement of one qubit
+\newcommand{\qmeter}[1]{\node[draw, line width=0.5pt, fill=white, minimum width=0.44cm, minimum height=0.32cm,
+  inner sep=0pt] at #1 {};
+  \draw[wire] ($#1+(-0.125cm,-0.08cm)$) arc[start angle=180, end angle=0, radius=0.125cm];
+  \draw[wire] ($#1+(0,-0.08cm)$) -- ($#1+(0.10cm,0.12cm)$);}
+% pad the picture symmetrically to the printed width
+\newcommand{\padtowidth}{\path let \p1=(current bounding box.south west), \p2=(current bounding box.north east),
+  \n1={(\figwidth-(\x2-\x1))/2} in (\x1-\n1,\y1) rectangle (\x2+\n1,\y2);}

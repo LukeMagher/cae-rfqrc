@@ -1,0 +1,13 @@
+# Tested versions (Python 3.12). JAX 0.10.2 is the version of the runs of the paper.
+# GPU: install "jax[cuda12]==0.10.2" instead of jax/jaxlib; torch is only used for CAE inference (CPU is fine).
+jax==0.10.2
+jaxlib==0.10.2
+qiskit==2.6.3
+qiskit-aer==0.18.4
+torch==2.13.0
+numpy==2.5.1
+scipy==1.18.0
+pandas==3.0.5
+matplotlib==3.11.1
+PyYAML==6.0.3
+pytest

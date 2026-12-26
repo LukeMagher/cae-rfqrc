@@ -1,0 +1,73 @@
+% The RF-QRC in (a) open loop (training) and (b) closed loop (forecast).
+% Compile: pdflatex qrc_loop.tex (needs schematic_style.tex).
+\documentclass[tikz,border=0pt]{standalone}
+\input{schematic_style}
+\begin{document}
+\begin{tikzpicture}[schem]
+% One row of the figure: quantum circuit -> activations -> leaky average (with the stored state) -> readout.
+% #1 = suffix of the node names, #2 = y of the centre line
+\newcommand{\qrcrow}[2]{%
+  \begin{scope}[shift={(0,#2)}]
+    % quantum circuit
+    \draw[qframe] (0.40,-1.62) rectangle (6.10,1.22);
+    \node[note, anchor=west, cIn!55!black] at (0.50,-1.40) {quantum circuit with $n$ qubits};
+    \foreach \w in {0.54,0.18,-0.18,-0.54} \draw[wire] (1.40,\w) -- (5.82,\w);
+    \node[lab, anchor=east] at (1.40,0) {$|0\rangle^{\otimes n}$};
+    \node[bigU, minimum width=1.30cm, minimum height=1.46cm] (U#1) at (2.25,0) {$U(\mathbf{y})$};
+    \node[bigV, minimum width=1.30cm, minimum height=1.46cm] (V#1) at (4.00,0) {$V(\boldsymbol{\alpha})$};
+    \foreach \w in {0.54,0.18,-0.18,-0.54} {\qmeter{(5.38,\w)}}
+    \node[note] at (2.06,-0.98) {quantum encoding};
+    \node[note] at (4.00,-0.98) {fixed block};
+    \node[note] at (5.18,0.97) {measurement};
+    % activations
+    \node[lab, above] at (6.80,0.03) {$\hat{\mathbf{r}}(t_{i+1})$};
+    \node[note, below] at (6.80,-0.05) {activations};
+    % classical part
+    \draw[cframe] (7.55,-1.92) rectangle (14.90,1.22);
+    \node[note, anchor=west, cCl!60!black] at (7.65,1.00) {classical computer};
+    \node[clblk] (L#1) at (9.50,0) {$\mathbf{r}(t_{i+1})=(1-\varepsilon)\,\mathbf{r}(t_i)$\\$+\,\varepsilon\,\hat{\mathbf{r}}(t_{i+1})$};
+    \node[clblk] (W#1) at (13.45,0) {$\hat{\mathbf{y}}(t_{i+1})$\\$=\mathbf{W}_{\rm out}^{T}\,\mathbf{r}(t_{i+1})$};
+    \node[note, above] at (9.50,0.40) {leaky average};
+    \node[note, above] at (13.45,0.40) {linear readout};
+    \draw[arr] (5.82,0) -- (L#1.west);
+    \draw[arr] (L#1.east) -- (W#1.west);
+    \node[lab, above] at (11.66,0.03) {$\mathbf{r}(t_{i+1})$};
+    % the memory, explicitly: the reservoir state is stored and enters the leaky average of the next time step
+    \node[clblk, fill=white, dashed] (M#1) at (10.45,-1.42) {storage};
+    \fill (11.75,0) circle[radius=1.4pt];
+    \draw[arr] (11.75,0) |- (M#1.east);
+    \node[note, anchor=west] at (11.82,-1.20) {stored for the\\[-1pt] next time step};
+    \draw[arr] (M#1.north) -- (10.45,-0.42);
+    \node[note, anchor=east] at (10.38,-0.84) {previous reservoir\\[-1pt] state, $\mathbf{r}(t_i)$};
+    % output
+    \draw (W#1.east) -- (16.05,0);
+    \node[lab, above] at (15.50,0.03) {$\hat{\mathbf{y}}(t_{i+1})$};
+  \end{scope}}
+% =====================================================================================================================
+% (a) Open loop: training
+% =====================================================================================================================
+\node[ptitle] at (0,2.22) {(a) Open loop (training)};
+\qrcrow{a}{0}
+\node[lab] (ina) at (2.60,1.72) {$\mathbf{y}(t_i)$ from the training data};
+\draw[arr] (2.25,1.54) -- (Ua.north);
+% target and training of the readout
+\node[blk, draw=cTr, fill=cTr!12] (Ca) at (16.85,0) {compare};
+\draw[arr] (16.00,0) -- (Ca.west);
+\node[lab, align=center] (tga) at (16.35,1.72) {target: $\mathbf{y}(t_{i+1})$\\[-1pt] from the training data};
+\draw[arr] (16.85,1.32) -- (Ca.north);
+\draw[arr, cTr] (Ca.south) |- (14.20,-0.92) -- (14.20,-0.42);
+\node[note, anchor=north, text=cTr] at (16.45,-1.00) {training:\\[-1pt] $\mathbf{W}_{\rm out}$ minimizes\\[-1pt] the regularized\\[-1pt] squared difference};
+% =====================================================================================================================
+% (b) Closed loop: forecast
+% =====================================================================================================================
+\node[ptitle] at (0,-2.62) {(b) Closed loop (forecast)};
+\qrcrow{b}{-5.05}
+\fill (16.05,-5.05) circle[radius=1.4pt];
+\draw[arr] (16.00,-5.05) -- (17.80,-5.05);
+\node[lab, above] at (17.00,-5.02) {forecast};
+\node[note, anchor=north, text=cTr] at (13.60,-5.50) {$\mathbf{W}_{\rm out}$ is fixed};
+\draw[arr, dashed] (16.05,-5.05) -- (16.05,-7.52) -- (0.12,-7.52) -- (0.12,-3.40) -- (2.25,-3.40) -- (Ub.north);
+\node[lab, above] at (8.0,-7.52) {closed loop: the forecast is the next input, $\mathbf{y}(t_{i+1})\leftarrow\hat{\mathbf{y}}(t_{i+1})$};
+\padtowidth
+\end{tikzpicture}
+\end{document}

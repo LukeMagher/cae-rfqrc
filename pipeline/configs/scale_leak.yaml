@@ -1,0 +1,55 @@
+# Input-scale experiment (Fig. 8): C14 with the latent inputs encoded as angles in [0, s], s = 0.25 ... 2.5, plus
+# leak rates below the paper grid and Legendre controls. Same data as paper.yaml; stability screen on.
+#
+# Run only with the filter TEST_S of README.md ("Test S"): the unrestricted grid expands to 360 tasks, 223 of them
+# not in the paper (four of the 223 are archived Legendre controls). Check first that
+# `pipeline list ... --only "$TEST_S"` prints 137 tasks, then
+#   python -m pipeline run --config pipeline/configs/scale_leak.yaml --stage A --only "${TEST_S:?set TEST_S first}"
+name: scale_leak
+output_dir: experiments/scale_leak
+cache_dir: cache
+
+ks: {L: 22.0, N: 512, dt: 0.25, lyapunov_exponent: 0.04833}   # 1 LT = 82 steps
+
+data:
+  master_seed: 20261009
+  transient_time: 1000.0          # ~48 LT discarded after every random initial condition
+  ic_mean: null                   # natural random ICs: every trajectory has its own conserved mean
+  frame: cae                      # ... mapped exactly to the frame of the reference mean (pipeline/galilean.py)
+  washout_lt: 10
+  # 16 independent trajectories x 250 LT = 4000 LT of training data (stage A uses the first 8,
+  # i.e. 2000 LT; stage B nests 250 ... 4000 LT in one pass)
+  train: {n_traj: 16, length_lt: 250}
+  # 12 trajectories x 2 windows = 24 validation forecasts (10 LT washout + up to 10 LT)
+  val: {n_traj: 12, windows_per_traj: 2, horizon_lt: 10, stride_lt: 25}
+  # 24 trajectories x 3 windows = 72 test forecasts (10 LT washout + up to 20 LT); the same
+  # trajectories provide the long-term reference statistics (24 x 120 LT)
+  test: {n_traj: 24, windows_per_traj: 3, horizon_lt: 20, stride_lt: 40}
+
+references:
+  ks_les: {m: 12, tau: 2000.0, T: 20.0, n_steps: 2000, epsilon: 1.0e-5}
+  latent_les: {m_max: 12, tau: 2000.0, T: 20.0, n_steps: 8000, epsilon: 1.0e-5}   # 160k time units
+
+model:
+  alpha_range: 12.566370614359172   # 4 pi
+  beta_mode: trace                  # ridge = lambda * tr(G) / 2^q
+
+evaluation:
+  vpt_threshold: 0.5
+  test_stop_margin_lt: 3
+  long_term: {n_runs: 4, length_lt: 120, discard_lt: 10}
+  les: {n_exponents: 8, n_steps: 6000, burn_in_steps: 400, block_steps: 200}
+
+stages:
+  A:
+    latent_dims: [8, 10, 12, 20]
+    # input scale s (angles in [0, s]): 3140 s 0.25, 3100 s 0.5, 140 s 1, 3141 s 1.5, 3142 s 2, 3143 s 1.25, 3144 s 2.5 (L12 follow-ups; paired C14 blocks);
+    # Legendre controls (nominal q 10): 3205 (L10, 3003 features), 3206 (L8 3003 / L10 8008), 3207 (L8, 6435)
+    circuits: [140, 3140, 3100, 3141, 3142, 3143, 3144, 3205, 3206, 3207]
+    qubits: [10, 12, 13]
+    leak_rates: [0.02, 0.05, 0.1, 0.3, 1.0]
+    lambdas: [1.0e-13, 1.0e-12, 1.0e-11, 1.0e-10, 1.0e-9, 1.0e-8, 1.0e-7, 1.0e-6, 1.0e-5, 1.0e-4, 1.0e-3, 1.0e-2, 1.0e-1]
+    train_lt: [2000]
+    seeds: [0, 1, 2]
+  D:
+    reference_circuit: null

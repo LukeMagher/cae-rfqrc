@@ -1,0 +1,53 @@
+# Fine-dt data (used by Fig. 7b, analysis/topk_directions.py): KS integrated with dt/16 and stored every dt = 0.25
+# (ks.substeps), so the stored map is the PDE's dt = 0.25 flow map. Same seeds / splits as paper.yaml except:
+# 32 training trajectories (the analysis uses the first 8 = 2000 LT) and 24 x 3 validation windows of up to 15 LT.
+#
+#   python -m pipeline prepare --config pipeline/configs/fine.yaml
+name: fine_v1
+output_dir: experiments/fine_v1
+cache_dir: cache
+
+ks: {L: 22.0, N: 512, dt: 0.25, substeps: 16, lyapunov_exponent: 0.04833}   # 1 LT = 82 stored steps
+
+data:
+  master_seed: 20261009
+  transient_time: 1000.0
+  ic_mean: null
+  frame: cae
+  washout_lt: 10
+  train: {n_traj: 32, length_lt: 250}
+  val: {n_traj: 24, windows_per_traj: 3, horizon_lt: 15, stride_lt: 25}
+  test: {n_traj: 24, windows_per_traj: 3, horizon_lt: 20, stride_lt: 40}
+
+references:
+  ks_les: {m: 12, tau: 2000.0, T: 20.0, n_steps: 1000, epsilon: 1.0e-5}
+  # T = 5 keeps the float32 finite-difference latent reference unbiased
+  latent_les: {m_max: 12, tau: 2000.0, T: 5.0, n_steps: 2000, epsilon: 1.0e-5}
+
+model:
+  alpha_range: 12.566370614359172
+  beta_mode: trace
+
+evaluation:
+  vpt_threshold: 0.5
+  test_stop_margin_lt: 3
+  long_term: {n_runs: 4, length_lt: 120, discard_lt: 10}
+  les: {n_exponents: 8, n_steps: 6000, burn_in_steps: 400, block_steps: 200}
+
+stages:
+  A:
+    latent_dims: [8, 10, 12, 20]
+    circuits: [140, 3204, 3205, 3206, 3207]
+    qubits: [10, 12]
+    leak_rates: [0.05, 0.1, 0.3]
+    lambdas: [1.0e-13, 1.0e-12, 1.0e-11, 1.0e-10, 1.0e-9, 1.0e-8, 1.0e-7, 1.0e-6, 1.0e-5, 1.0e-4, 1.0e-3, 1.0e-2, 1.0e-1]
+    train_lt: [2000]
+    seeds: [0, 1, 2]
+  B:
+    latent_dims: [8, 10]
+    train_lt: [2000]
+  D:
+    reference_circuit: null
+    latent_dims: [8, 10]
+    circuits: [201]
+    qubits: [10]

@@ -1,0 +1,15 @@
+# Experiment data, caches and intermediate analysis files (sent separately; see README "Data")
+/data/
+*.tar
+*.tar.gz
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
